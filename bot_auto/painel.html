@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bot memecoin</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101418;color:#e9edf0;font:16px/1.5 system-ui}main{max-width:760px;margin:auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:34px 0 8px}.topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modo{padding:4px 10px;border-radius:6px;background:#2b343c;font-size:14px}.modo.real{background:#e8b84a;color:#17130a;font-weight:600}
+.total{font-size:38px;font-weight:650;margin:18px 0 0;font-variant-numeric:tabular-nums}.sub{color:#a9b4bd;font-size:14px;margin:2px 0}
+button{padding:11px 14px;border-radius:8px;border:1px solid #3a444d;background:#1a2026;color:inherit;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #e8b84a}.perigo{border-color:#a34a41}.linha{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+code{display:block;word-break:break-all;background:#1a2026;padding:12px;border-radius:8px;user-select:all}input{width:100%;padding:12px;border-radius:8px;border:1px solid #3a444d;background:#1a2026;color:inherit;font:inherit;margin:4px 0 10px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #262e35;font-size:15px}li span:last-child{text-align:right;font-variant-numeric:tabular-nums}.v{color:#6fd39b}.p{color:#ff9b8f}a{color:#e8b84a}summary{cursor:pointer;padding:10px 0}#msg{min-height:24px;color:#e8b84a}.logs li{display:block;color:#a9b4bd;font-size:13px;overflow-wrap:anywhere}
+</style><main>
+<div class="topo"><h1>Bot memecoin</h1><span class="modo" id="modo">carregando</span></div>
+<p class="total" id="total">–</p><p class="sub" id="sub"></p><p class="sub" id="sit"></p>
+<div class="linha"><button id="pausa">Pausar</button><button id="vende" class="perigo">Vender tudo e pausar</button></div><p id="msg" role="status"></p>
+<h2>Depositar</h2><p class="sub">Mande só SOL, pela rede Solana. Com 0,04 SOL ou mais o bot começa a operar de verdade, sozinho. Antes de depositar, exporte e guarde a chave privada.</p><code id="end"></code><div class="linha"><button id="copia">Copiar endereço</button><a id="scan" target="_blank" rel="noopener" style="padding:11px 4px">Ver no Solscan</a></div>
+<h2>Posições abertas</h2><ul id="pos"></ul><h2>Vendas</h2><p class="sub">Lista desde o último reinício. O histórico completo está no Solscan.</p><ul id="tr"></ul>
+<h2>Barradas pelo antigolpe</h2><ul id="rec"></ul>
+<h2>Carteira</h2><details><summary>Sacar SOL</summary><label>Endereço de destino<input id="dest" autocomplete="off"></label><label>Quanto em SOL (ou “tudo”)<input id="val" value="tudo"></label><label>Senha do painel<input id="s1" type="password" autocomplete="off"></label><button id="saca">Sacar</button></details>
+<details><summary>Exportar chave privada</summary><p class="sub">Quem tiver esta chave leva todo o dinheiro. Não mande para ninguém. Ela funciona na Phantom em “Importar chave privada”.</p><label>Senha do painel<input id="s2" type="password" autocomplete="off"></label><button id="chave">Mostrar chave</button><code id="k" hidden></code></details>
+<h2>Atividade</h2><ul id="logs" class="logs"></ul></main>
+<script>
+const $=i=>document.getElementById(i),n=(x,d=4)=>Number(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=x=>(x>=0?'+':'')+n(x*100,1)+'%';let E;
+async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{});const j=await r.json();if(r.status===401&&j.erro==='entre de novo')location.reload();if(!r.ok)throw Error(j.erro);return j}
+function lista(id,xs,f,vazio){const u=$(id);u.replaceChildren(...(xs.length?xs.map(f):[li(vazio,'')]))}
+function li(a,b,c,url){const l=document.createElement('li'),x=document.createElement('span'),y=document.createElement('span');if(url){const k=document.createElement('a');k.href=url;k.target='_blank';k.rel='noopener';k.textContent=a;x.append(k)}else x.textContent=a;y.textContent=b;if(c)y.className=c;l.append(x,y);return l}
+async function ver(){try{E=await api('/api/estado');$('modo').textContent=E.pausado?'Pausado':E.real?'Dinheiro real':'Treino (sem dinheiro)';$('modo').className='modo'+(E.real?' real':'');$('total').textContent=n(E.patrimonio)+' SOL';$('sub').textContent=(E.solUsd?'≈ US$ '+n(E.patrimonio*E.solUsd,2)+' · ':'')+(E.real?'':'valor fictício · ')+'saldo real na carteira: '+(E.saldo===null?'lendo':n(E.saldo)+' SOL');
+const v=E.varredura;$('sit').textContent=(E.bloqueio?'Sem comprar: '+E.bloqueio:'Procurando moedas')+(v?' · '+v.total+' analisadas, '+v.passaram+' no filtro':'')+(E.ia?' · IA ligada':'');$('pausa').textContent=E.pausado?'Retomar':'Pausar';$('end').textContent=E.endereco;$('scan').href='https://solscan.io/account/'+E.endereco;
+lista('pos',E.pos,p=>li(p.sim+(p.meia?' (metade vendida)':''),n(p.valor)+' SOL  '+pc(p.pct),p.pct>=0?'v':'p','https://dexscreener.com/solana/'+encodeURIComponent(p.mint)),'Nenhuma agora');lista('tr',E.trades,t=>li((t.real?'':'Treino: ')+t.sim+', '+t.motivo,pc(t.pct)+'  '+n(t.lucro)+' SOL',t.lucro>=0?'v':'p'),'Nenhuma ainda');lista('rec',E.recusas,x=>li(x.sim,x.m),'Nenhuma ainda');lista('logs',E.logs,x=>li(new Date(x.t).toLocaleTimeString('pt-BR')+' '+x.x,''),'')}catch(e){$('sit').textContent='Sem conexão: '+e.message}}
+const faz=(id,f)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;$('msg').textContent='Aguarde';try{$('msg').textContent=await f()||''}catch(e){$('msg').textContent=e.message}b.disabled=false;ver()};
+faz('pausa',async()=>{await api(E.pausado?'/api/retomar':'/api/pausar',{})});faz('vende',async()=>{if(!confirm('Vender todas as posições agora?'))return;const r=await api('/api/vender',{});return r.falhas.length?r.falhas.join('; '):'Tudo vendido'});
+faz('copia',async()=>{await navigator.clipboard.writeText(E.endereco);return'Endereço copiado'});
+faz('saca',async()=>{const d=$('dest').value.trim(),v=$('val').value.trim().replace(',','.');if(!confirm('Enviar '+v+' SOL para '+d+'? Não dá para desfazer.'))return;await api('/api/sacar',{destino:d,valor:v,senha:$('s1').value});$('s1').value='';return'Saque enviado. O bot ficou pausado.'});
+faz('chave',async()=>{const r=await api('/api/chave',{senha:$('s2').value});$('s2').value='';$('k').textContent=r.chave;$('k').hidden=false;setTimeout(()=>{$('k').hidden=true;$('k').textContent=''},60000);return'A chave some da tela em 1 minuto'});
+ver();setInterval(ver,10000)</script></html>

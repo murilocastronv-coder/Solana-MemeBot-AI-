@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bot-memecoin-auto
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: bot_auto
+    buildCommand: node --check server.js
+    startCommand: node server.js
+    healthCheckPath: /saude
+    autoDeployTrigger: "off"
+    envVars:
+      # Gerados pelo Render: a carteira nasce de WALLET_SECRET. Nunca mude nem apague com dinheiro dentro.
+      - key: WALLET_SECRET
+        generateValue: true
+      - key: PAINEL_SENHA
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
