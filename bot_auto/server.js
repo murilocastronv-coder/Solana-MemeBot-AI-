@@ -35,9 +35,11 @@ function criar(bot) {
 }
 // Confere uma vez, com dados reais, se cada fonte do antigolpe responde no formato esperado (não compra nada)
 async function autoteste(bot) {
-  const G = require('./antigolpe'), M = require('./mercado'), BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB8YaB1pPB263', USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const G = require('./antigolpe'), M = require('./mercado'), USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
   const mint = m => S.rpc('getAccountInfo', [m, { encoding: 'jsonParsed' }]);
   const t = async (nome, f) => { try { bot.log(`Teste ${nome}: ${await f()}`); } catch (e) { bot.log(`Teste ${nome}: FALHOU, ${e.message.slice(0, 120)}`); } };
+  let BONK; await t('busca da BONK', async () => (BONK = (await M.info(['BONK'])).filter(x => x.isVerified && x.symbol.toUpperCase() === 'BONK').sort((a, b) => b.liquidity - a.liquidity)[0].id));
+  if (!BONK) return;
   await t('contrato limpo (BONK)', async () => G.contrato(await mint(BONK)) || 'aprovado');
   await t('contrato congelável (USDC)', async () => G.contrato(await mint(USDC)) || 'ERRO: deveria barrar');
   await t('RugCheck', async () => { const x = await M.rug(BONK); return `risco ${x.score_normalised}, golpe ${x.rugged}, ${(x.risks || []).length} alertas`; });
