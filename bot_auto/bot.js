@@ -142,7 +142,7 @@ class Bot {
     bons = bons.filter(t => !this.pos.has(t.id) && !((this.espera.get(t.id) || 0) > Date.now())).sort((a, z) => (z.organicScore || 0) - (a.organicScore || 0));
     for (const t of bons.slice(0, 4)) {
       const lam = this.tamanho(); if (!lam) return; const m = await G.completo(t, lam);
-      if (m) { this.recusas.unshift({ t: Date.now(), sim: t.symbol, m }); this.recusas.length = Math.min(this.recusas.length, 25); this.espera.set(t.id, Date.now() + (m.startsWith('checagem') ? 0.05 : 0.5) * H); continue; }
+      if (m) { console.log('antigolpe barrou', t.symbol, m); this.recusas.unshift({ t: Date.now(), sim: t.symbol, m }); this.recusas.length = Math.min(this.recusas.length, 25); this.espera.set(t.id, Date.now() + (m.startsWith('checagem') ? 0.05 : 0.5) * H); continue; }
       if (C.OPENAI_KEY) try {
         const a = await M.ia({ simbolo: String(t.symbol).replace(/[^\w $.-]/g, '').slice(0, 16), liquidez: t.liquidity, mcap: t.mcap, donos: t.holderCount, organico: t.organicScore, m5: t.stats5m, h1: t.stats1h, h6: t.stats6h, h24: t.stats24h });
         this.log(`IA ${a.comprar ? 'aprovou' : 'vetou'} ${t.symbol}: ${a.motivo}`); if (!a.comprar) { this.espera.set(t.id, Date.now() + H); continue; }

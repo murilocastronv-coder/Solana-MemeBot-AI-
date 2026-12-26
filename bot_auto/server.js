@@ -33,6 +33,17 @@ function criar(bot) {
     } catch (e) { if (!r.headersSent) sai(e.s || 400, { erro: e.message }); }
   });
 }
+// Confere uma vez, com dados reais, se cada fonte do antigolpe responde no formato esperado (não compra nada)
+async function autoteste(bot) {
+  const G = require('./antigolpe'), M = require('./mercado'), BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB8YaB1pPB263', USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const mint = m => S.rpc('getAccountInfo', [m, { encoding: 'jsonParsed' }]);
+  const t = async (nome, f) => { try { bot.log(`Teste ${nome}: ${await f()}`); } catch (e) { bot.log(`Teste ${nome}: FALHOU, ${e.message.slice(0, 120)}`); } };
+  await t('contrato limpo (BONK)', async () => G.contrato(await mint(BONK)) || 'aprovado');
+  await t('contrato congelável (USDC)', async () => G.contrato(await mint(USDC)) || 'ERRO: deveria barrar');
+  await t('RugCheck', async () => { const x = await M.rug(BONK); return `risco ${x.score_normalised}, golpe ${x.rugged}, ${(x.risks || []).length} alertas`; });
+  await t('ida e volta', async () => { const a = await M.ordem(S.SOL, BONK, 1e8), b = await M.ordem(BONK, S.SOL, a.outAmount); return `custo ${((1 - b.outAmount / 1e8) * 100).toFixed(2)}%, impacto ${a.priceImpact}`; });
+  await t('dados da Jupiter', async () => { const x = (await M.info([BONK]))[0]; return `${x.holderCount} donos, top ${x.audit?.topHoldersPercentage}%, vendas 24h ${x.stats24h?.numSells}, criada ${x.firstPool?.createdAt}`; });
+}
 async function main() {
   if (SENHA.length < 12) throw new Error('Falta PAINEL_SENHA (mínimo 12 caracteres)');
   const bot = new Bot(S.carteira()); bot.log('Carteira do bot: ' + bot.w.endereco);
@@ -41,6 +52,7 @@ async function main() {
   // Num deploy, a versão antiga ainda roda por instantes: espera para não operar em dobro
   if (process.env.RENDER) await S.dorme(75000);
   if (process.env.RENDER_EXTERNAL_URL) setInterval(() => fetch(process.env.RENDER_EXTERNAL_URL + '/saude', { signal: AbortSignal.timeout(20000) }).catch(() => {}), 5 * 6e4);
+  await autoteste(bot);
   let ultimo = 0;
   while (!bot.fim) {
     try { await bot.trava(() => bot.ciclo()); } catch (e) { bot.log('Erro no ciclo: ' + e.message.slice(0, 160)); }

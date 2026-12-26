@@ -10,10 +10,11 @@ async function jup(path, opt = {}, fila = true) {
     catch (e) { if (e.status !== 429 || i >= 2) throw e; livre = Date.now() + M.INTERVALO * (i + 2); }
   }
 }
+let volta = 0;
 M.lista = async () => {
-  const v = new Map(); let ok = 0;
+  const v = new Map(), j = ['1h', '6h', '24h'][volta++ % 3]; let ok = 0; // alterna as janelas para achar mais moedas
   for (const c of ['toptrending', 'toptraded', 'toporganicscore']) {
-    try { for (const t of await jup(`/tokens/v2/${c}/1h?limit=100`)) v.set(t.id, t); ok++; } catch (e) { M.erro = e.message; }
+    try { for (const t of await jup(`/tokens/v2/${c}/${j}?limit=100`)) v.set(t.id, t); ok++; } catch (e) { M.erro = e.message; }
   }
   if (!ok) throw new Error(M.erro);
   return [...v.values()];
